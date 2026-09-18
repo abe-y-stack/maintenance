@@ -3,560 +3,530 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>パッシブファン メンテナンス依頼書</title>
+<title>メンテナンス依頼書 作成</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  font-family: 'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif;
-  background: #f4f2ed; color: #1a1a1a; min-height: 100vh;
-}
-.editor-wrap { max-width: 680px; margin: 0 auto; padding: 2rem 1rem 3rem; }
-.editor-header { display: flex; align-items: center; gap: 12px; margin-bottom: 2rem; }
-.logo-mark {
-  width: 40px; height: 40px; background: #1a3a2a; border-radius: 8px;
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.logo-mark svg { width: 22px; height: 22px; }
-.editor-header h1 { font-size: 18px; font-weight: 700; color: #1a3a2a; letter-spacing: .02em; }
-.editor-header p { font-size: 12px; color: #6b7280; margin-top: 2px; }
-
-.section-card {
-  background: #fff; border-radius: 12px; padding: 1.25rem 1.5rem;
-  margin-bottom: 1rem; border: 1px solid #e8e4dc;
-}
-.section-label {
-  font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #1a3a2a;
-  text-transform: uppercase; margin-bottom: 1rem; padding-bottom: .5rem;
-  border-bottom: 1.5px solid #d6f0e0; display: flex; align-items: center; gap: 8px;
-}
-.section-label .dot { width: 6px; height: 6px; background: #1a3a2a; border-radius: 50%; flex-shrink: 0; }
-
-.field-row { display: grid; grid-template-columns: 96px 1fr; align-items: start; gap: 8px; margin-bottom: .75rem; }
-.field-row:last-child { margin-bottom: 0; }
-.field-label { font-size: 12px; color: #6b7280; padding-top: 9px; font-weight: 500; }
-
-input[type="text"], input[type="date"], textarea, select {
-  width: 100%; font-family: inherit; font-size: 14px; color: #1a1a1a;
-  background: #f9f8f6; border: 1px solid #e0dbd2; border-radius: 6px;
-  padding: 8px 10px; outline: none; transition: border-color .15s,background .15s;
-  -webkit-appearance: none;
-}
-input[type="text"]:focus, input[type="date"]:focus, textarea:focus, select:focus {
-  border-color: #1a3a2a; background: #fff;
-}
-textarea { resize: vertical; line-height: 1.6; min-height: 72px; }
-
-/* parts table */
-.parts-table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
-.parts-table th {
-  font-size: 11px; color: #6b7280; font-weight: 600; text-align: left;
-  padding: 6px 6px; border-bottom: 1px solid #e0dbd2; background: #f4f2ed;
-}
-.parts-table td { padding: 4px 4px; border-bottom: 1px solid #f0ece4; vertical-align: middle; }
-.parts-table td input[type="text"] {
-  font-size: 13px; padding: 5px 7px; background: transparent; border-color: transparent;
-}
-.parts-table td input[type="text"]:focus { background: #fff; border-color: #1a3a2a; }
-.parts-table td input[type="number"] {
-  width: 54px; font-family: inherit; font-size: 13px; padding: 5px 4px;
-  border: 1px solid transparent; border-radius: 6px; background: transparent;
-  text-align: center; outline: none; -webkit-appearance: none;
-}
-.parts-table td input[type="number"]:focus { background: #fff; border-color: #1a3a2a; }
-
-.btn-add-row {
-  margin-top: 8px; font-size: 12px; color: #1a3a2a; background: none;
-  border: 1px dashed #a8c4b4; border-radius: 6px; padding: 6px 14px;
-  cursor: pointer; width: 100%; font-family: inherit; transition: background .1s;
-}
-.btn-add-row:hover { background: #f0f8f2; }
-.btn-del-row {
-  background: none; border: none; cursor: pointer; color: #c0c0c0;
-  font-size: 15px; padding: 0 2px; line-height: 1; transition: color .1s;
-}
-.btn-del-row:hover { color: #cc3333; }
-
-.actions { margin-top: 1.5rem; display: flex; gap: 10px; flex-wrap: wrap; }
-.btn-preview {
-  flex: 1; min-width: 140px; font-family: inherit; font-size: 14px; font-weight: 700;
-  color: #fff; background: #1a3a2a; border: none; border-radius: 8px;
-  padding: 12px 20px; cursor: pointer; transition: background .15s,transform .1s;
-}
-.btn-preview:hover { background: #0e2419; }
-.btn-preview:active { transform: scale(.98); }
-.btn-reset {
-  font-family: inherit; font-size: 13px; color: #6b7280; background: none;
-  border: 1px solid #e0dbd2; border-radius: 8px; padding: 12px 16px;
-  cursor: pointer; transition: border-color .15s;
-}
-.btn-reset:hover { border-color: #aaa; }
-
-/* modal */
-.modal-overlay {
-  display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55);
-  z-index: 100; align-items: flex-start; justify-content: center;
-  padding: 1.5rem 1rem; overflow-y: auto;
-}
-.modal-overlay.active { display: flex; }
-.modal-box {
-  background: #fff; border-radius: 14px; width: 100%; max-width: 700px;
-  overflow: hidden; position: relative; margin: auto;
-}
-.modal-toolbar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 14px 20px; background: #1a3a2a;
-}
-.modal-toolbar span { font-size: 13px; font-weight: 700; color: #a8e0be; letter-spacing: .05em; }
-.modal-toolbar-actions { display: flex; gap: 8px; }
-.btn-print {
-  font-family: inherit; font-size: 13px; font-weight: 700; color: #1a3a2a;
-  background: #a8e0be; border: none; border-radius: 6px; padding: 8px 16px;
-  cursor: pointer; transition: background .15s;
-}
-.btn-print:hover { background: #7dcca0; }
-.btn-close-modal {
-  font-family: inherit; font-size: 13px; color: rgba(255,255,255,.6);
-  background: none; border: 1px solid rgba(255,255,255,.2); border-radius: 6px;
-  padding: 7px 14px; cursor: pointer; transition: background .1s;
-}
-.btn-close-modal:hover { background: rgba(255,255,255,.1); }
-
-/* ---- PRINT DOCUMENT ---- */
-#doc { padding: 36px 44px; min-height: 700px; font-size: 14px; line-height: 1.7; color: #111; }
-
-.doc-header {
-  display: flex; align-items: flex-start; justify-content: space-between;
-  margin-bottom: 24px; padding-bottom: 14px; border-bottom: 2.5px solid #1a3a2a;
-}
-.doc-title { font-size: 22px; font-weight: 900; color: #1a3a2a; letter-spacing: -.01em; }
-.doc-subtitle { font-size: 11px; color: #6b7280; margin-top: 2px; }
-.doc-meta { text-align: right; font-size: 12px; color: #555; }
-.doc-meta .doc-no { font-size: 13px; font-weight: 700; color: #1a3a2a; margin-bottom: 2px; }
-
-.doc-to {
-  background: #f4f9f6; border-left: 3px solid #1a3a2a;
-  padding: 10px 16px; border-radius: 0 6px 6px 0; margin-bottom: 18px;
-}
-.doc-to .to-label { font-size: 10px; color: #6b7280; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 2px; }
-.doc-to .to-name { font-size: 16px; font-weight: 700; color: #1a3a2a; }
-
-.doc-section { margin-bottom: 18px; }
-.doc-section-title {
-  font-size: 11px; font-weight: 800; letter-spacing: .08em; color: #fff;
-  background: #1a3a2a; padding: 4px 10px; border-radius: 4px;
-  display: inline-block; margin-bottom: 10px; text-transform: uppercase;
-}
-.doc-grid { display: grid; grid-template-columns: 90px 1fr; gap: 4px 12px; }
-.doc-key { font-size: 12px; color: #6b7280; padding-top: 2px; font-weight: 500; }
-.doc-val { font-size: 14px; color: #111; }
-
-/* 依頼内容 黒字ボックス */
-.doc-work-box {
-  background: #111; color: #fff; border-radius: 8px;
-  padding: 14px 18px; margin-top: 4px;
-}
-.doc-work-box .work-text {
-  font-size: 14px; font-weight: 700; line-height: 1.9;
-  white-space: pre-wrap; color: #fff;
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Yu Gothic','Hiragino Kaku Gothic ProN','Meiryo',sans-serif;
+  background:#f7f7f7;color:#000;-webkit-font-smoothing:antialiased;
 }
 
-/* 発注金額 黒字ボックス */
-.doc-amount-box {
-  background: #111; color: #fff; border-radius: 8px;
-  padding: 14px 20px; display: flex; align-items: center;
-  justify-content: space-between; gap: 12px; margin-top: 4px;
-}
-.doc-amount-box .amount-label { font-size: 11px; font-weight: 700; letter-spacing: .06em; opacity: .6; text-transform: uppercase; }
-.doc-amount-box .amount-val { font-size: 22px; font-weight: 900; letter-spacing: .02em; color: #fff; }
+/* ================= EDITOR ================= */
+.shell{max-width:680px;margin:0 auto;padding:24px 16px 130px}
 
-/* 部材テーブル */
-.doc-parts-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 4px; }
-.doc-parts-table th {
-  background: #e8f0eb; font-size: 11px; color: #1a3a2a; font-weight: 700;
-  text-align: left; padding: 6px 10px; border: 1px solid #c8dfd0;
+.top{
+  background:#fff;border:1px solid #000;padding:16px 18px;margin-bottom:18px
 }
-.doc-parts-table td { padding: 6px 10px; border: 1px solid #e0ebe4; color: #222; }
-.doc-parts-table tr:nth-child(even) td { background: #f8fbf9; }
+.top h1{font-size:19px;font-weight:700;letter-spacing:.01em}
+.top p{font-size:12px;color:#444;margin-top:5px}
 
-/* 住所リンク */
-.addr-link {
-  color: #1558d6; text-decoration: underline; cursor: pointer;
-  font-size: 14px; display: inline-flex; align-items: center; gap: 4px;
+.card{
+  background:#fff;border:1px solid #000;margin-bottom:14px
 }
-.addr-link:hover { color: #0b3a9e; }
-.addr-link svg { width: 14px; height: 14px; flex-shrink: 0; }
-
-.doc-footer {
-  margin-top: 24px; padding-top: 14px; border-top: 1px solid #ddd;
-  display: flex; align-items: flex-start; justify-content: space-between;
-  font-size: 11px; color: #999;
+.card > .ch{
+  display:flex;align-items:center;gap:9px;
+  padding:11px 16px;border-bottom:1px solid #000;background:#000
 }
-.doc-footer .sender-block { font-size: 12px; color: #444; line-height: 1.8; }
-.doc-footer .sender-name { font-size: 14px; font-weight: 700; color: #1a3a2a; }
+.card > .ch .n{
+  font-size:11px;font-weight:700;color:#000;background:#fff;
+  width:20px;height:20px;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0
+}
+.card > .ch h2{font-size:13.5px;font-weight:700;color:#fff;letter-spacing:.03em}
+.card > .cb{padding:16px}
 
-@media print {
-  body { background: #fff; }
-  .editor-wrap { display: none !important; }
-  .modal-overlay { display: block !important; position: static; background: none; padding: 0; }
-  .modal-box { border-radius: 0; box-shadow: none; max-width: 100%; }
-  .modal-toolbar { display: none !important; }
-  #doc { padding: 20px 24px; }
-  .addr-link { color: #111 !important; text-decoration: none !important; }
-  .addr-link svg { display: none; }
+/* field */
+.fld{margin-bottom:15px}
+.fld:last-child{margin-bottom:0}
+.fld > label{
+  display:block;font-size:12px;font-weight:700;margin-bottom:6px;letter-spacing:.02em
+}
+.fld > label .opt{font-weight:400;color:#777;font-size:11px;margin-left:5px}
+.fld .help{font-size:11px;color:#666;margin-top:5px;line-height:1.5}
+
+input[type=text],input[type=date],textarea,select{
+  width:100%;font-family:inherit;font-size:16px;color:#000;background:#fff;
+  border:1.5px solid #b8b8b8;padding:11px 12px;outline:none;border-radius:4px;
+  -webkit-appearance:none;appearance:none;transition:border-color .12s,box-shadow .12s
+}
+input::placeholder,textarea::placeholder{color:#a6a6a6;font-size:14px}
+input[type=text]:hover,input[type=date]:hover,textarea:hover,select:hover{border-color:#666}
+input[type=text]:focus,input[type=date]:focus,textarea:focus,select:focus{
+  border-color:#000;box-shadow:0 0 0 3px rgba(0,0,0,.1)
+}
+textarea{resize:vertical;line-height:1.75;min-height:92px;display:block}
+select{
+  cursor:pointer;font-weight:700;padding-right:36px;
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' stroke='%23000' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;background-size:13px
+}
+
+/* 2-up */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+@media(max-width:480px){.duo{grid-template-columns:1fr}}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.chip{
+  font-family:inherit;font-size:11.5px;font-weight:600;color:#000;background:#fff;
+  border:1px solid #000;border-radius:14px;padding:5px 11px;cursor:pointer;transition:.12s
+}
+.chip:hover{background:#000;color:#fff}
+
+/* dest confirm */
+.ok{
+  display:none;margin-top:10px;border:1.5px solid #000;padding:11px 13px;
+  font-size:13px;line-height:1.6;background:#f2f2f2
+}
+.ok.on{display:block}
+.ok b{font-weight:700}
+
+/* parts */
+.pl{display:flex;flex-direction:column;gap:9px}
+.pitem{border:1.5px solid #b8b8b8;border-radius:4px;padding:10px;background:#fcfcfc}
+.pitem .r1{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.pitem .r1 input{flex:1}
+.pitem .r2{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+.pitem .mini{font-size:10.5px;font-weight:700;color:#555;margin-bottom:4px;display:block}
+.pitem input{font-size:15px;padding:9px 10px}
+.del{
+  font-family:inherit;font-size:16px;font-weight:700;color:#000;background:#fff;
+  border:1.5px solid #000;border-radius:4px;width:38px;height:38px;
+  cursor:pointer;flex-shrink:0;line-height:1
+}
+.del:hover{background:#000;color:#fff}
+.add{
+  width:100%;margin-top:10px;font-family:inherit;font-size:13px;font-weight:700;
+  color:#000;background:#fff;border:1.5px dashed #000;border-radius:4px;
+  padding:12px;cursor:pointer
+}
+.add:hover{background:#000;color:#fff}
+
+/* bottom bar */
+.bar{
+  position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #000;
+  padding:12px 16px;display:flex;gap:9px;z-index:20;
+  box-shadow:0 -3px 14px rgba(0,0,0,.09)
+}
+.barin{max-width:680px;margin:0 auto;display:flex;gap:9px;width:100%}
+.b1{
+  flex:1;font-family:inherit;font-size:15px;font-weight:700;color:#fff;background:#000;
+  border:2px solid #000;border-radius:4px;padding:14px;cursor:pointer;transition:.13s
+}
+.b1:hover{background:#fff;color:#000}
+.b1:disabled{opacity:.5;cursor:wait;background:#000;color:#fff}
+.b2{
+  font-family:inherit;font-size:13px;font-weight:700;color:#000;background:#fff;
+  border:2px solid #000;border-radius:4px;padding:14px 16px;cursor:pointer;transition:.13s
+}
+.b2:hover{background:#000;color:#fff}
+
+/* ================= MODAL ================= */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:99;overflow:auto}
+.ov.on{display:block}
+.ovbar{position:sticky;top:0;background:#000;padding:11px 16px;
+  display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ovbar span{font-size:11px;font-weight:600;letter-spacing:.1em;color:#fff}
+.ovbar div{display:flex;gap:7px}
+.ovbar button{font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;
+  padding:9px 15px;border:1px solid #fff;border-radius:3px}
+.ovbar .p1{background:#fff;color:#000}
+.ovbar .p1:hover{background:#ccc}
+.ovbar .p2{background:#000;color:#fff}
+.ovbar .p2:hover{background:#fff;color:#000}
+.stage{padding:18px 12px 50px;display:flex;justify-content:center}
+
+/* ================= A4 DOCUMENT — 1 PAGE ================= */
+#doc{
+  width:794px;height:1123px;background:#fff;color:#000;
+  padding:46px 56px 38px;overflow:hidden;
+  font-family:'Yu Gothic','Hiragino Kaku Gothic ProN','Meiryo',sans-serif;
+  font-size:12.5px;line-height:1.6;display:flex;flex-direction:column;flex-shrink:0
+}
+.t{text-align:center;font-size:23px;font-weight:700;letter-spacing:.32em;
+  text-indent:.32em;padding-bottom:7px;border-bottom:2px solid #000}
+.dt{text-align:right;font-size:11.5px;margin-top:9px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-top:12px}
+.hd .to .a{font-size:16px;font-weight:700;letter-spacing:.02em}
+.hd .to .a i{font-size:13px;font-style:normal;font-weight:600;margin-left:7px}
+.hd .to .b{font-size:14px;font-weight:600;margin-top:3px}
+.hd .to .b i{font-size:12px;font-style:normal;margin-left:5px}
+.hd .fr{font-size:11.5px;line-height:1.75;border:1px solid #000;padding:8px 12px;min-width:224px}
+.hd .fr b{font-size:12.5px;display:block}
+.lead{font-size:12.5px;margin-top:14px}
+.sec{margin-top:13px}
+.sec > h3{font-size:12px;font-weight:700;letter-spacing:.05em;
+  border-left:3px solid #000;padding-left:7px;line-height:1.25;margin-bottom:5px}
+table.d{width:100%;border-collapse:collapse;font-size:12.5px}
+table.d th,table.d td{border:1px solid #000;padding:6px 10px;vertical-align:middle}
+table.d th{background:#f2f2f2;font-weight:600;text-align:left;
+  width:74px;white-space:nowrap;font-size:11.5px}
+.wk{border:1px solid #000;padding:9px 11px;font-size:12.5px;font-weight:600;
+  line-height:1.85;white-space:pre-wrap}
+.am{border:1px solid #000;display:flex}
+.am .l{background:#f2f2f2;padding:8px 10px;font-size:11.5px;font-weight:600;
+  border-right:1px solid #000;width:74px;display:flex;align-items:center}
+.am .v{padding:6px 12px;font-size:17px;font-weight:700;display:flex;align-items:center;flex:1}
+table.pm{width:100%;border-collapse:collapse;font-size:12px;margin-top:5px}
+table.pm th,table.pm td{border:1px solid #000;padding:5px 9px}
+table.pm thead th{background:#f2f2f2;font-weight:600;font-size:11px;text-align:center}
+table.pm td.c{text-align:center}
+.ijo{text-align:right;font-size:12.5px;font-weight:600;letter-spacing:.18em;margin-top:auto;padding-top:14px}
+a.m{color:#000;text-decoration:none}
+.ov a.m{color:#0645ad;text-decoration:underline}
+
+@media print{
+  .shell,.bar{display:none!important}
+  .ov{display:block!important;position:static;background:none;overflow:visible}
+  .ovbar{display:none!important}
+  .stage{padding:0;display:block}
+  #doc{width:auto;height:auto;padding:13mm 14mm}
+  @page{size:A4 portrait;margin:0}
 }
 </style>
 </head>
 <body>
 
-<!-- ======== EDITOR ======== -->
-<div class="editor-wrap">
+<div class="shell">
 
-  <div class="editor-header">
-    <div class="logo-mark">
-      <svg viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="11" cy="11" r="8" stroke="#a8e0be" stroke-width="1.5"/>
-        <path d="M11 5v6l4 2" stroke="#a8e0be" stroke-width="1.5" stroke-linecap="round"/>
-      </svg>
-    </div>
-    <div>
-      <h1>メンテナンス依頼書 作成ツール</h1>
-      <p>PassivFan / Air Labo — 外商二課</p>
+  <div class="top">
+    <h1>メンテナンス依頼書 作成</h1>
+    <p>OK-DEPOT / Air Labo　外商二課　—　入力後「PDFを作成して保存」を押すとA4 1枚のPDFが保存されます。</p>
+  </div>
+
+  <!-- 01 依頼先 -->
+  <div class="card">
+    <div class="ch"><span class="n">1</span><h2>依頼先</h2></div>
+    <div class="cb">
+      <div class="fld">
+        <label for="dest">依頼先を選択</label>
+        <select id="dest" onchange="onDest()">
+          <option value="">選択してください</option>
+          <option value="otec">O-TEC　（押野 様）</option>
+          <option value="saito">株式会社斎藤電気工事　（福谷 様）</option>
+        </select>
+        <div class="ok" id="okBox"></div>
+      </div>
     </div>
   </div>
 
-  <!-- 宛先 -->
-  <div class="section-card">
-    <div class="section-label"><span class="dot"></span>宛先</div>
-    <div class="field-row">
-      <span class="field-label">会社名</span>
-      <select id="to_company">
-        <option value="">選択してください</option>
-        <option value="O-TEC">O-TEC</option>
-        <option value="株式会社斎藤電気工事">株式会社斎藤電気工事</option>
-      </select>
-    </div>
-    <div class="field-row">
-      <span class="field-label">担当者名</span>
-      <select id="to_name">
-        <option value="">選択してください</option>
-        <option value="押野智文">押野智文</option>
-        <option value="福谷">福谷</option>
-      </select>
-    </div>
-  </div>
-
-  <!-- お客様情報 -->
-  <div class="section-card">
-    <div class="section-label"><span class="dot"></span>お客様情報</div>
-    <div class="field-row">
-      <span class="field-label">施主名</span>
-      <input type="text" id="customer_name" placeholder="例：古内隆裕様邸">
-    </div>
-    <div class="field-row">
-      <span class="field-label">電話番号</span>
-      <input type="text" id="customer_tel" placeholder="例：090-XXXX-XXXX">
-    </div>
-    <div class="field-row">
-      <span class="field-label">住所</span>
-      <input type="text" id="customer_address" placeholder="例：仙台市泉区上谷刈字小堤25-36">
-    </div>
-    <div class="field-row">
-      <span class="field-label">引渡日</span>
-      <input type="date" id="customer_delivery">
+  <!-- 02 物件情報 -->
+  <div class="card">
+    <div class="ch"><span class="n">2</span><h2>物件情報</h2></div>
+    <div class="cb">
+      <div class="fld">
+        <label for="cName">施主名</label>
+        <input type="text" id="cName" placeholder="古内隆裕様邸">
+      </div>
+      <div class="fld">
+        <label for="cAddr">所在地</label>
+        <input type="text" id="cAddr" placeholder="仙台市泉区上谷刈字小堤25-36">
+        <div class="help">PDF上でクリックするとGoogleマップが開きます。</div>
+      </div>
+      <div class="duo">
+        <div class="fld">
+          <label for="cTel">連絡先</label>
+          <input type="text" id="cTel" placeholder="090-0000-0000">
+          <div class="chips">
+            <button class="chip" onclick="setVal('cTel','確認後連絡')">確認後連絡</button>
+          </div>
+        </div>
+        <div class="fld">
+          <label for="cDeliv">引渡日</label>
+          <input type="date" id="cDeliv">
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- 依頼内容 -->
-  <div class="section-card">
-    <div class="section-label"><span class="dot"></span>依頼内容</div>
-    <div class="field-row">
-      <span class="field-label" style="padding-top:9px">作業内容</span>
-      <textarea id="work_content" rows="4" placeholder="・ファンコネクタ周りの緑青発生につきファンコネクタ及び必要に応じてファン交換&#10;・動作確認"></textarea>
+  <!-- 03 依頼内容 -->
+  <div class="card">
+    <div class="ch"><span class="n">3</span><h2>依頼内容・発注金額</h2></div>
+    <div class="cb">
+      <div class="fld">
+        <label for="work">作業内容</label>
+        <textarea id="work" rows="4" placeholder="・ファンコネクタ周りの緑青発生につきコネクタ及び必要に応じてファン交換
+・動作確認"></textarea>
+        <div class="chips">
+          <button class="chip" onclick="setWork('connector')">コネクタ緑青対応</button>
+          <button class="chip" onclick="setWork('fan')">ファン異音・交換</button>
+          <button class="chip" onclick="setWork('check')">動作確認のみ</button>
+          <button class="chip" onclick="addWork('・動作確認')">＋動作確認</button>
+        </div>
+      </div>
+      <div class="fld">
+        <label for="amount">発注金額</label>
+        <input type="text" id="amount" placeholder="8,800円（税込）＋交通費全額">
+        <div class="chips">
+          <button class="chip" onclick="setVal('amount','8,800円（税込）＋交通費全額')">8,800円＋交通費</button>
+          <button class="chip" onclick="setVal('amount','5,500円（税込）＋交通費全額')">5,500円＋交通費</button>
+          <button class="chip" onclick="setVal('amount','11,000円（税込）＋交通費全額')">11,000円＋交通費</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- 発注金額 -->
-  <div class="section-card">
-    <div class="section-label"><span class="dot"></span>発注金額</div>
-    <div class="field-row">
-      <span class="field-label">金額（税込）</span>
-      <input type="text" id="amount" placeholder="例：8,800円（税込）＋交通費全額">
+  <!-- 04 送付部材 -->
+  <div class="card">
+    <div class="ch"><span class="n">4</span><h2>送付部材</h2></div>
+    <div class="cb">
+      <div class="duo">
+        <div class="fld">
+          <label for="pDest">納品先</label>
+          <input type="text" id="pDest" value="事務所">
+        </div>
+        <div class="fld">
+          <label for="pDate">納期</label>
+          <input type="date" id="pDate">
+          <div class="chips">
+            <button class="chip" onclick="setDate('pDate',3)">3日後</button>
+            <button class="chip" onclick="setDate('pDate',7)">1週間後</button>
+            <button class="chip" onclick="setDate('pDate',14)">2週間後</button>
+          </div>
+        </div>
+      </div>
+      <div class="fld">
+        <label>部材リスト <span class="opt">品名が空の行はPDFに出力されません</span></label>
+        <div class="pl" id="pList"></div>
+        <button class="add" onclick="addRow()">＋ 部材を追加</button>
+        <div class="chips">
+          <button class="chip" onclick="loadPreset()">標準セットを再読込</button>
+          <button class="chip" onclick="clearParts()">すべて削除</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- 送付部材 -->
-  <div class="section-card">
-    <div class="section-label"><span class="dot"></span>送付部材</div>
-    <div class="field-row" style="margin-bottom:.75rem">
-      <span class="field-label">納品先</span>
-      <input type="text" id="parts_destination" value="事務所" placeholder="例：事務所">
+  <!-- 05 発行者 -->
+  <div class="card">
+    <div class="ch"><span class="n">5</span><h2>発行者</h2></div>
+    <div class="cb">
+      <div class="duo">
+        <div class="fld">
+          <label for="sName">担当者</label>
+          <input type="text" id="sName" value="安部義亮">
+        </div>
+        <div class="fld">
+          <label for="sTel">TEL <span class="opt">任意</span></label>
+          <input type="text" id="sTel" placeholder="049-000-0000">
+        </div>
+      </div>
     </div>
-    <div class="field-row" style="margin-bottom:.75rem">
-      <span class="field-label">納期</span>
-      <input type="date" id="parts_delivery_date">
-    </div>
-    <table class="parts-table" id="parts-table">
-      <thead>
-        <tr>
-          <th style="width:44%">品名</th>
-          <th style="width:13%;text-align:center">数量</th>
-          <th style="width:33%">備考</th>
-          <th style="width:10%"></th>
-        </tr>
-      </thead>
-      <tbody id="parts-body"></tbody>
-    </table>
-    <button class="btn-add-row" onclick="addPartsRow()">＋ 部材を追加</button>
-  </div>
-
-  <!-- 発行者 -->
-  <div class="section-card">
-    <div class="section-label"><span class="dot"></span>発行者 / 備考</div>
-    <div class="field-row">
-      <span class="field-label">発行者名</span>
-      <input type="text" id="sender_name" value="安部義亮">
-    </div>
-    <div class="field-row">
-      <span class="field-label">所属</span>
-      <input type="text" id="sender_dept" value="外商二課">
-    </div>
-    <div class="field-row">
-      <span class="field-label">電話</span>
-      <input type="text" id="sender_tel" placeholder="例：049-XXX-XXXX">
-    </div>
-    <div class="field-row">
-      <span class="field-label">備考</span>
-      <textarea id="remarks" rows="2" style="min-height:52px">お忙しいところ恐れ入りますが、ご対応の程よろしくお願いいたします。</textarea>
-    </div>
-  </div>
-
-  <div class="actions">
-    <button class="btn-preview" onclick="openPreview()">📄 プレビュー・PDF印刷</button>
-    <button class="btn-reset" onclick="resetForm()">リセット</button>
   </div>
 
 </div>
 
-<!-- ======== PREVIEW MODAL ======== -->
-<div class="modal-overlay" id="modal">
-  <div class="modal-box">
-    <div class="modal-toolbar">
-      <span>PREVIEW — メンテナンス依頼書</span>
-      <div class="modal-toolbar-actions">
-        <button class="btn-print" onclick="window.print()">🖨 PDF保存 / 印刷</button>
-        <button class="btn-close-modal" onclick="closePreview()">✕ 閉じる</button>
-      </div>
+<div class="bar"><div class="barin">
+  <button class="b1" id="goBtn" onclick="makePDF()">PDFを作成して保存</button>
+  <button class="b2" onclick="preview()">確認</button>
+  <button class="b2" onclick="reset()">クリア</button>
+</div></div>
+
+<div class="ov" id="ov">
+  <div class="ovbar">
+    <span>PREVIEW — A4／1ページ</span>
+    <div>
+      <button class="p1" id="dlBtn" onclick="savePDF()">PDF保存</button>
+      <button class="p2" onclick="window.print()">印刷</button>
+      <button class="p2" onclick="closeOv()">閉じる</button>
     </div>
-    <div id="doc"></div>
   </div>
+  <div class="stage"><div id="doc"></div></div>
 </div>
 
 <script>
-const defaultParts = [
-  { name: 'コントローラーVM1', qty: 1, note: '' },
-  { name: '換気ファン', qty: 4, note: '' },
-  { name: 'ファン用コネクタ', qty: 4, note: 'セット' },
-  { name: 'その他圧着器具等', qty: 1, note: '' },
-];
+var DEST={
+  otec:{co:'O-TEC',pic:'押野'},
+  saito:{co:'株式会社斎藤電気工事',pic:'福谷'}
+};
+var DP=[['コントローラーVM1',1,''],['換気ファン',4,''],
+        ['ファン用コネクタ',4,'セット'],['その他圧着器具等',1,'']];
+var WORK={
+  connector:'・ファンコネクタ周りの緑青発生につきファンコネクタ及び必要に応じてファン交換\n・動作確認',
+  fan:'・ファン異音発生につきファン交換\n・動作確認',
+  check:'・パッシブファンの動作確認'
+};
 
-function addPartsRow(name='', qty='', note='') {
-  const tbody = document.getElementById('parts-body');
-  const tr = document.createElement('tr');
-  tr.innerHTML =
-    '<td><input type="text" placeholder="品名" value="' + esc(name) + '"/></td>' +
-    '<td style="text-align:center"><input type="number" min="0" value="' + qty + '" placeholder="1"/></td>' +
-    '<td><input type="text" placeholder="備考" value="' + esc(note) + '"/></td>' +
-    '<td><button class="btn-del-row" onclick="this.closest(\'tr\').remove()" title="削除">✕</button></td>';
-  tbody.appendChild(tr);
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+  .replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function escN(s){return esc(s).replace(/\n/g,'<br>');}
+
+function setVal(id,v){var e=document.getElementById(id);e.value=v;e.focus();}
+function setWork(k){var e=document.getElementById('work');e.value=WORK[k];e.focus();}
+function addWork(t){
+  var e=document.getElementById('work');
+  if(e.value.indexOf(t)>-1){e.focus();return;}
+  e.value=(e.value.trim()?e.value.replace(/\s+$/,'')+'\n':'')+t;e.focus();
+}
+function setDate(id,plus){
+  var d=new Date();d.setDate(d.getDate()+plus);
+  var p=function(x){return String(x).padStart(2,'0');};
+  document.getElementById(id).value=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
 }
 
-function esc(s) {
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function onDest(){
+  var v=document.getElementById('dest').value,b=document.getElementById('okBox');
+  if(v&&DEST[v]){
+    b.innerHTML='宛先：<b>'+esc(DEST[v].co)+'</b> 御中　／　ご担当：<b>'+esc(DEST[v].pic)+' 様</b>';
+    b.classList.add('on');
+  }else{b.classList.remove('on');}
 }
 
-function escH(s) {
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/\n/g,'<br>');
-}
-
-(function init() {
-  defaultParts.forEach(function(p){ addPartsRow(p.name, p.qty, p.note); });
-})();
-
-function getPartsData() {
-  var rows = document.querySelectorAll('#parts-body tr');
-  var result = [];
-  rows.forEach(function(tr) {
-    var inputs = tr.querySelectorAll('input');
-    var name = inputs[0].value.trim();
-    var qty  = inputs[1].value.trim();
-    var note = inputs[2].value.trim();
-    if (name) result.push({ name: name, qty: qty, note: note });
-  });
-  return result;
-}
-
-function formatDateJP(val) {
-  if (!val) return '';
-  var d = new Date(val);
-  if (isNaN(d)) return val;
-  return d.getFullYear() + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + String(d.getDate()).padStart(2,'0');
-}
-
-function genDocNo() {
-  var d = new Date();
-  var y = d.getFullYear();
-  var m = String(d.getMonth()+1).padStart(2,'0');
-  var day = String(d.getDate()).padStart(2,'0');
-  var r = String(Math.floor(Math.random()*900)+100);
-  return 'MR-' + y + m + day + '-' + r;
-}
-
-function mapsUrl(addr) {
-  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr);
-}
-
-function openPreview() {
-  var today = new Date();
-  var dateStr = today.getFullYear() + '年' + (today.getMonth()+1) + '月' + today.getDate() + '日';
-
-  var toCompany = document.getElementById('to_company').value || '（未選択）';
-  var toName    = document.getElementById('to_name').value    || '（未選択）';
-
-  var custName  = document.getElementById('customer_name').value.trim()    || '—';
-  var custTel   = document.getElementById('customer_tel').value.trim()     || '—';
-  var custAddr  = document.getElementById('customer_address').value.trim() || '';
-  var custDel   = formatDateJP(document.getElementById('customer_delivery').value) || '—';
-
-  var workContent    = document.getElementById('work_content').value.trim() || '—';
-  var amount         = document.getElementById('amount').value.trim()       || '—';
-  var partsDest      = document.getElementById('parts_destination').value.trim() || '事務所';
-  var partsDelivery  = formatDateJP(document.getElementById('parts_delivery_date').value) || '—';
-
-  var senderName = document.getElementById('sender_name').value.trim() || '';
-  var senderDept = document.getElementById('sender_dept').value.trim() || '';
-  var senderTel  = document.getElementById('sender_tel').value.trim()  || '';
-  var remarks    = document.getElementById('remarks').value.trim()     || '';
-
-  var parts = getPartsData();
-
-  // 住所 — クリックでGoogleマップ
-  var addrHtml;
-  if (custAddr) {
-    addrHtml =
-      '<a class="addr-link" href="' + mapsUrl(custAddr) + '" target="_blank" rel="noopener">' +
-        '<svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-          '<path d="M10 2C7.24 2 5 4.24 5 7c0 4.25 5 11 5 11s5-6.75 5-11c0-2.76-2.24-5-5-5zm0 6.5A1.5 1.5 0 1 1 10 5a1.5 1.5 0 0 1 0 3.5z" fill="#1558d6"/>' +
-        '</svg>' +
-        escH(custAddr) +
-      '</a>';
-  } else {
-    addrHtml = '—';
-  }
-
-  // 部材テーブル
-  var partsHTML;
-  if (parts.length > 0) {
-    var rows = parts.map(function(p) {
-      return '<tr><td>' + escH(p.name) + '</td><td style="text-align:center">' + escH(p.qty) + '</td><td>' + escH(p.note) + '</td></tr>';
-    }).join('');
-    partsHTML =
-      '<table class="doc-parts-table">' +
-        '<thead><tr><th>品名</th><th style="text-align:center">数量</th><th>備考</th></tr></thead>' +
-        '<tbody>' + rows + '</tbody>' +
-      '</table>';
-  } else {
-    partsHTML = '<p style="font-size:13px;color:#999">（部材なし）</p>';
-  }
-
-  document.getElementById('doc').innerHTML =
-    '<div class="doc-header">' +
-      '<div><div class="doc-title">メンテナンス依頼書</div><div class="doc-subtitle">PassivFan Maintenance Request</div></div>' +
-      '<div class="doc-meta">' +
-        '<div class="doc-no">No. ' + genDocNo() + '</div>' +
-        '<div>発行日：' + dateStr + '</div>' +
-        '<div style="margin-top:4px;font-size:11px">OK-DEPOT / Air Labo<br>' + escH(senderDept) + '　' + escH(senderName) + '</div>' +
-      '</div>' +
-    '</div>' +
-
-    '<div class="doc-to">' +
-      '<div class="to-label">To</div>' +
-      '<div class="to-name">' + escH(toCompany) + '　' + escH(toName) + ' 様</div>' +
-    '</div>' +
-
-    '<div class="doc-section">' +
-      '<div class="doc-section-title">お客様情報</div>' +
-      '<div class="doc-grid">' +
-        '<span class="doc-key">施主名</span><span class="doc-val">' + escH(custName) + '</span>' +
-        '<span class="doc-key">電話番号</span><span class="doc-val">' + escH(custTel) + '</span>' +
-        '<span class="doc-key">住所</span><span class="doc-val">' + addrHtml + '</span>' +
-        '<span class="doc-key">引渡日</span><span class="doc-val">' + escH(custDel) + '</span>' +
-      '</div>' +
-    '</div>' +
-
-    '<div class="doc-section">' +
-      '<div class="doc-section-title">依頼内容</div>' +
-      '<div class="doc-work-box"><div class="work-text">' + escH(workContent) + '</div></div>' +
-    '</div>' +
-
-    '<div class="doc-section">' +
-      '<div class="doc-section-title">発注金額</div>' +
-      '<div class="doc-amount-box">' +
-        '<span class="amount-label">発注金額（税込）</span>' +
-        '<span class="amount-val">' + escH(amount) + '</span>' +
-      '</div>' +
-    '</div>' +
-
-    '<div class="doc-section">' +
-      '<div class="doc-section-title">送付部材</div>' +
-      '<div class="doc-grid" style="margin-bottom:10px">' +
-        '<span class="doc-key">納品先</span><span class="doc-val" style="font-weight:600">' + escH(partsDest) + '</span>' +
-        '<span class="doc-key">納期</span><span class="doc-val" style="font-weight:600">' + escH(partsDelivery) + '</span>' +
-      '</div>' +
-      partsHTML +
-    '</div>' +
-
-    (remarks
-      ? '<div class="doc-section"><div class="doc-section-title">備考</div>' +
-        '<div style="font-size:13px;white-space:pre-wrap;line-height:1.8;color:#222;padding:6px 0">' + escH(remarks) + '</div></div>'
-      : '') +
-
-    '<div class="doc-footer">' +
-      '<div>' +
-        '<div style="font-size:11px;color:#999;margin-bottom:4px">ご不明な点はご連絡ください</div>' +
-        '<div class="sender-block">' +
-          '<div class="sender-name">' + escH(senderName) + '</div>' +
-          '<div>' + escH(senderDept) + '　OK-DEPOT / Air Labo</div>' +
-          (senderTel ? '<div>TEL: ' + escH(senderTel) + '</div>' : '') +
-        '</div>' +
-      '</div>' +
-      '<div style="text-align:right;font-size:10px;color:#bbb;margin-top:auto">PassivFan Maintenance Request System</div>' +
+function addRow(n,q,r){
+  var d=document.createElement('div');
+  d.className='pitem';
+  d.innerHTML=
+    '<div class="r1">'+
+      '<input type="text" placeholder="品名を入力" value="'+esc(n||'')+'">'+
+      '<button class="del" onclick="this.closest(\'.pitem\').remove()" title="この行を削除">×</button>'+
+    '</div>'+
+    '<div class="r2">'+
+      '<div><span class="mini">数量</span><input type="text" inputmode="numeric" placeholder="1" value="'+esc(q==null?'':q)+'"></div>'+
+      '<div><span class="mini">備考</span><input type="text" placeholder="任意" value="'+esc(r||'')+'"></div>'+
     '</div>';
-
-  document.getElementById('modal').classList.add('active');
+  document.getElementById('pList').appendChild(d);
 }
-
-function closePreview() {
-  document.getElementById('modal').classList.remove('active');
+function loadPreset(){
+  document.getElementById('pList').innerHTML='';
+  DP.forEach(function(p){addRow(p[0],p[1],p[2]);});
 }
+function clearParts(){document.getElementById('pList').innerHTML='';}
 
-function resetForm() {
-  if (!confirm('入力内容をリセットしますか？')) return;
-  document.getElementById('to_company').value = '';
-  document.getElementById('to_name').value = '';
-  document.querySelectorAll('input[type="text"],input[type="date"],textarea').forEach(function(el) {
-    if (el.id === 'sender_name') { el.value = '安部義亮'; return; }
-    if (el.id === 'sender_dept') { el.value = '外商二課'; return; }
-    if (el.id === 'parts_destination') { el.value = '事務所'; return; }
-    if (el.id === 'remarks') { el.value = 'お忙しいところ恐れ入りますが、ご対応の程よろしくお願いいたします。'; return; }
-    el.value = '';
+function jp(v){if(!v)return'';var d=new Date(v);if(isNaN(d))return v;
+  return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';}
+
+function parts(){
+  var o=[];
+  document.querySelectorAll('#pList .pitem').forEach(function(it){
+    var i=it.querySelectorAll('input');
+    if(i[0].value.trim())o.push({n:i[0].value.trim(),q:i[1].value.trim(),r:i[2].value.trim()});
   });
-  document.getElementById('parts-body').innerHTML = '';
-  defaultParts.forEach(function(p){ addPartsRow(p.name, p.qty, p.note); });
+  return o;
 }
 
-document.getElementById('modal').addEventListener('click', function(e) {
-  if (e.target === this) closePreview();
-});
+function build(){
+  var d=DEST[document.getElementById('dest').value]||{co:'（依頼先未選択）',pic:''};
+  var t=new Date();
+  var today=t.getFullYear()+'年'+(t.getMonth()+1)+'月'+t.getDate()+'日';
+
+  var cN=document.getElementById('cName').value.trim()||'　';
+  var cA=document.getElementById('cAddr').value.trim();
+  var cT=document.getElementById('cTel').value.trim()||'　';
+  var cD=jp(document.getElementById('cDeliv').value)||'　';
+  var wk=document.getElementById('work').value.trim()||'　';
+  var am=document.getElementById('amount').value.trim()||'　';
+  var pD=document.getElementById('pDest').value.trim()||'事務所';
+  var pT=jp(document.getElementById('pDate').value)||'　';
+  var sN=document.getElementById('sName').value.trim();
+  var sT=document.getElementById('sTel').value.trim();
+
+  var addr=cA?'<a class="m" href="https://www.google.com/maps/search/?api=1&query='+
+    encodeURIComponent(cA)+'" target="_blank" rel="noopener">'+esc(cA)+'</a>':'　';
+
+  var ps=parts(),pt='';
+  if(ps.length){
+    pt='<table class="pm"><thead><tr><th style="width:34px">No.</th><th>品　名</th>'+
+       '<th style="width:60px">数量</th><th style="width:140px">備考</th></tr></thead><tbody>'+
+       ps.map(function(p,i){return '<tr><td class="c">'+(i+1)+'</td><td>'+esc(p.n)+
+         '</td><td class="c">'+(p.q?esc(p.q):'－')+'</td><td>'+esc(p.r)+'</td></tr>';}).join('')+
+       '</tbody></table>';
+  }
+
+  document.getElementById('doc').innerHTML=
+  '<div class="t">メンテナンス依頼書</div>'+
+  '<div class="dt">'+today+'</div>'+
+  '<div class="hd">'+
+    '<div class="to">'+
+      '<div class="a">'+esc(d.co)+'<i>御中</i></div>'+
+      (d.pic?'<div class="b">'+esc(d.pic)+'<i>様</i></div>':'')+
+    '</div>'+
+    '<div class="fr">'+
+      '<b>株式会社OK-DEPOT　Air Labo</b>'+
+      '<div>外商二課　'+esc(sN)+'</div>'+
+      (sT?'<div>TEL：'+esc(sT)+'</div>':'')+
+    '</div>'+
+  '</div>'+
+  '<div class="lead">下記物件につきまして、パッシブファンのメンテナンスをご依頼申し上げます。</div>'+
+  '<div class="sec"><h3>1．物件情報</h3>'+
+    '<table class="d">'+
+      '<tr><th>施主名</th><td colspan="3">'+esc(cN)+'</td></tr>'+
+      '<tr><th>所在地</th><td colspan="3">'+addr+'</td></tr>'+
+      '<tr><th>連絡先</th><td>'+esc(cT)+'</td><th style="width:74px">引渡日</th><td>'+esc(cD)+'</td></tr>'+
+    '</table>'+
+  '</div>'+
+  '<div class="sec"><h3>2．依頼内容</h3><div class="wk">'+escN(wk)+'</div></div>'+
+  '<div class="sec"><h3>3．発注金額</h3>'+
+    '<div class="am"><div class="l">発注金額</div><div class="v">'+esc(am)+'</div></div>'+
+  '</div>'+
+  '<div class="sec"><h3>4．送付部材</h3>'+
+    '<table class="d"><tr><th>納品先</th><td>'+esc(pD)+
+      '</td><th style="width:60px">納期</th><td>'+esc(pT)+'</td></tr></table>'+
+    pt+
+  '</div>'+
+  '<div class="ijo">以　上</div>';
+}
+
+function fn(){
+  var n=document.getElementById('cName').value.trim().replace(/[\\\/:*?"<>|]/g,'')||'物件';
+  var d=new Date(),p=function(x){return String(x).padStart(2,'0');};
+  return 'メンテナンス依頼書_'+n+'_'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'.pdf';
+}
+function opts(){
+  return{margin:0,filename:fn(),image:{type:'jpeg',quality:.99},
+    html2canvas:{scale:2.5,useCORS:true,backgroundColor:'#ffffff',windowWidth:794},
+    jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true}};
+}
+
+function makePDF(){
+  if(!document.getElementById('dest').value){
+    alert('依頼先を選択してください。');
+    document.getElementById('dest').focus();return;
+  }
+  build();
+  var ov=document.getElementById('ov'),b=document.getElementById('goBtn'),old=b.textContent;
+  ov.style.visibility='hidden';ov.classList.add('on');
+  setTimeout(function(){
+    if(typeof html2pdf==='undefined'){
+      ov.classList.remove('on');ov.style.visibility='';
+      alert('PDF出力機能の読み込みに失敗しました。\nインターネット接続を確認してください。');return;
+    }
+    b.disabled=true;b.textContent='PDFを作成中…';
+    html2pdf().set(opts()).from(document.getElementById('doc')).save().then(function(){
+      ov.classList.remove('on');ov.style.visibility='';b.disabled=false;b.textContent=old;
+    }).catch(function(){
+      ov.classList.remove('on');ov.style.visibility='';b.disabled=false;b.textContent=old;
+      alert('PDFの作成に失敗しました。「確認」→「印刷」からお試しください。');
+    });
+  },80);
+}
+function savePDF(){
+  var b=document.getElementById('dlBtn'),old=b.textContent;
+  if(typeof html2pdf==='undefined'){alert('PDF出力機能の読み込みに失敗しました。');return;}
+  b.disabled=true;b.textContent='作成中…';
+  html2pdf().set(opts()).from(document.getElementById('doc')).save()
+    .then(function(){b.disabled=false;b.textContent=old;})
+    .catch(function(){b.disabled=false;b.textContent=old;alert('作成に失敗しました。');});
+}
+function preview(){build();document.getElementById('ov').classList.add('on');
+  document.getElementById('ov').scrollTop=0;}
+function closeOv(){document.getElementById('ov').classList.remove('on');}
+
+function reset(){
+  if(!confirm('入力内容をクリアしますか？'))return;
+  document.getElementById('dest').value='';onDest();
+  ['cName','cAddr','cTel','cDeliv','work','amount','pDate','sTel'].forEach(function(i){
+    document.getElementById(i).value='';});
+  document.getElementById('pDest').value='事務所';
+  document.getElementById('sName').value='安部義亮';
+  loadPreset();
+  window.scrollTo(0,0);
+  document.getElementById('dest').focus();
+}
+
+loadPreset();
+document.getElementById('ov').addEventListener('click',function(e){if(e.target===this)closeOv();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeOv();});
 </script>
 </body>
 </html>
