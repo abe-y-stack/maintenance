@@ -138,12 +138,13 @@ select{
 .stage{padding:18px 12px 50px;display:flex;justify-content:center}
 
 /* ================= A4 DOCUMENT — 1 PAGE ================= */
-#doc{
-  width:794px;height:1123px;background:#fff;color:#000;
+.doc{
+  width:794px;height:1120px;background:#fff;color:#000;
   padding:46px 56px 38px;overflow:hidden;
   font-family:'Yu Gothic','Hiragino Kaku Gothic ProN','Meiryo',sans-serif;
   font-size:12.5px;line-height:1.6;display:flex;flex-direction:column;flex-shrink:0
 }
+.stage .doc{box-shadow:0 6px 30px rgba(0,0,0,.35)}
 .t{text-align:center;font-size:23px;font-weight:700;letter-spacing:.32em;
   text-indent:.32em;padding-bottom:7px;border-bottom:2px solid #000}
 .dt{text-align:right;font-size:11.5px;margin-top:9px}
@@ -181,7 +182,7 @@ a.m{color:#000;text-decoration:none}
   .ov{display:block!important;position:static;background:none;overflow:visible}
   .ovbar{display:none!important}
   .stage{padding:0;display:block}
-  #doc{width:auto;height:auto;padding:13mm 14mm}
+  .doc{width:auto;height:auto;padding:13mm 14mm;box-shadow:none!important}
   @page{size:A4 portrait;margin:0}
 }
 </style>
@@ -205,6 +206,7 @@ a.m{color:#000;text-decoration:none}
           <option value="">選択してください</option>
           <option value="otec">O-TEC　（押野 様）</option>
           <option value="saito">株式会社斎藤電気工事　（福谷 様）</option>
+        <option value="denkosha">株式会社電工社　（八巻 利彰 様）</option>
         </select>
         <div class="ok" id="okBox"></div>
       </div>
@@ -332,13 +334,14 @@ a.m{color:#000;text-decoration:none}
       <button class="p2" onclick="closeOv()">閉じる</button>
     </div>
   </div>
-  <div class="stage"><div id="doc"></div></div>
+  <div class="stage"><div class="doc" id="doc"></div></div>
 </div>
 
 <script>
 var DEST={
   otec:{co:'O-TEC',pic:'押野'},
-  saito:{co:'株式会社斎藤電気工事',pic:'福谷'}
+  saito:{co:'株式会社斎藤電気工事',pic:'福谷'},
+  denkosha:{co:'株式会社電工社',pic:'八巻 利彰'}
 };
 var DP=[['コントローラーVM1',1,''],['換気ファン',4,''],
         ['ファン用コネクタ',4,'セット'],['その他圧着器具等',1,'']];
@@ -442,7 +445,7 @@ function build(){
       (d.pic?'<div class="b">'+esc(d.pic)+'<i>様</i></div>':'')+
     '</div>'+
     '<div class="fr">'+
-      '<b>株式会社OK-DEPOT　Air Labo</b>'+
+      '<b>OK-DEPOT　Air Labo</b>'+
       '<div>外商二課　'+esc(sN)+'</div>'+
       (sT?'<div>TEL：'+esc(sT)+'</div>':'')+
     '</div>'+
@@ -474,8 +477,43 @@ function fn(){
 }
 function opts(){
   return{margin:0,filename:fn(),image:{type:'jpeg',quality:.99},
-    html2canvas:{scale:2.5,useCORS:true,backgroundColor:'#ffffff',windowWidth:794},
+    html2canvas:{scale:2.5,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,x:0,y:0,windowWidth:794,width:794,height:1120},
+    pagebreak:{mode:[]},
     jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true}};
+}
+
+/* PDF専用ノードをページ最上部に生成して撮影 → 白紙・位置ずれ対策 */
+function renderPDF(btn,busyLabel){
+  if(typeof html2pdf==='undefined'){
+    alert('PDF出力機能の読み込みに失敗しました。\nインターネット接続を確認するか、「確認」→「印刷」から保存してください。');
+    return;
+  }
+  build();
+  var wrap=document.createElement('div');
+  wrap.style.cssText='position:absolute;left:0;top:0;width:794px;background:#fff;z-index:-1;';
+  var node=document.createElement('div');
+  node.className='doc';
+  node.innerHTML=document.getElementById('doc').innerHTML;
+  wrap.appendChild(node);
+  document.body.appendChild(wrap);
+
+  var sy=window.pageYOffset, ovEl=document.getElementById('ov'), ovTop=ovEl.scrollTop;
+  window.scrollTo(0,0);
+
+  var old=btn.textContent;
+  btn.disabled=true;btn.textContent=busyLabel;
+
+  function done(ok){
+    wrap.remove();
+    window.scrollTo(0,sy);ovEl.scrollTop=ovTop;
+    btn.disabled=false;btn.textContent=old;
+    if(!ok)alert('PDFの作成に失敗しました。「確認」→「印刷」からお試しください。');
+  }
+  setTimeout(function(){
+    html2pdf().set(opts()).from(node).save()
+      .then(function(){done(true);})
+      .catch(function(){done(false);});
+  },60);
 }
 
 function makePDF(){
@@ -483,31 +521,9 @@ function makePDF(){
     alert('依頼先を選択してください。');
     document.getElementById('dest').focus();return;
   }
-  build();
-  var ov=document.getElementById('ov'),b=document.getElementById('goBtn'),old=b.textContent;
-  ov.style.visibility='hidden';ov.classList.add('on');
-  setTimeout(function(){
-    if(typeof html2pdf==='undefined'){
-      ov.classList.remove('on');ov.style.visibility='';
-      alert('PDF出力機能の読み込みに失敗しました。\nインターネット接続を確認してください。');return;
-    }
-    b.disabled=true;b.textContent='PDFを作成中…';
-    html2pdf().set(opts()).from(document.getElementById('doc')).save().then(function(){
-      ov.classList.remove('on');ov.style.visibility='';b.disabled=false;b.textContent=old;
-    }).catch(function(){
-      ov.classList.remove('on');ov.style.visibility='';b.disabled=false;b.textContent=old;
-      alert('PDFの作成に失敗しました。「確認」→「印刷」からお試しください。');
-    });
-  },80);
+  renderPDF(document.getElementById('goBtn'),'PDFを作成中…');
 }
-function savePDF(){
-  var b=document.getElementById('dlBtn'),old=b.textContent;
-  if(typeof html2pdf==='undefined'){alert('PDF出力機能の読み込みに失敗しました。');return;}
-  b.disabled=true;b.textContent='作成中…';
-  html2pdf().set(opts()).from(document.getElementById('doc')).save()
-    .then(function(){b.disabled=false;b.textContent=old;})
-    .catch(function(){b.disabled=false;b.textContent=old;alert('作成に失敗しました。');});
-}
+function savePDF(){ renderPDF(document.getElementById('dlBtn'),'作成中…'); }
 function preview(){build();document.getElementById('ov').classList.add('on');
   document.getElementById('ov').scrollTop=0;}
 function closeOv(){document.getElementById('ov').classList.remove('on');}
