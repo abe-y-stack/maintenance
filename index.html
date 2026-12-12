@@ -2,9 +2,10 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>メンテナンス依頼書 作成</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{
@@ -69,8 +70,8 @@ select{
 /* chips */
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .chip{
-  font-family:inherit;font-size:11.5px;font-weight:600;color:#000;background:#fff;
-  border:1px solid #000;border-radius:14px;padding:5px 11px;cursor:pointer;transition:.12s
+  font-family:inherit;font-size:13px;font-weight:600;color:#000;background:#fff;
+  border:1px solid #000;border-radius:18px;padding:8px 13px;min-height:36px;cursor:pointer;transition:.12s
 }
 .chip:hover{background:#000;color:#fff}
 
@@ -106,7 +107,7 @@ select{
 /* bottom bar */
 .bar{
   position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #000;
-  padding:12px 16px;display:flex;gap:9px;z-index:20;
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:9px;z-index:20;
   box-shadow:0 -3px 14px rgba(0,0,0,.09)
 }
 .barin{max-width:680px;margin:0 auto;display:flex;gap:9px;width:100%}
@@ -121,6 +122,15 @@ select{
   border:2px solid #000;border-radius:4px;padding:14px 16px;cursor:pointer;transition:.13s
 }
 .b2:hover{background:#000;color:#fff}
+
+/* toast / busy */
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:#000;color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:20px;
+  z-index:200;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.busy{position:fixed;inset:0;background:#fff;z-index:10000;display:flex;align-items:center;
+  justify-content:center;font-size:15px;font-weight:700}
+.saved{font-size:11px;color:#666;margin-top:6px}
 
 /* ================= MODAL ================= */
 .ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:99;overflow:auto}
@@ -182,7 +192,8 @@ a.m{color:#000;text-decoration:none}
   .ov{display:block!important;position:static;background:none;overflow:visible}
   .ovbar{display:none!important}
   .stage{padding:0;display:block}
-  .doc{width:auto;height:auto;padding:13mm 14mm;box-shadow:none!important}
+  .doc{width:auto;height:auto;padding:13mm 14mm;box-shadow:none!important;zoom:1!important}
+  .toast,.busy{display:none!important}
   @page{size:A4 portrait;margin:0}
 }
 </style>
@@ -193,7 +204,7 @@ a.m{color:#000;text-decoration:none}
 
   <div class="top">
     <h1>メンテナンス依頼書 作成</h1>
-    <p>OK-DEPOT / Air Labo　外商二課　—　入力後「PDFを作成して保存」を押すとA4 1枚のPDFが保存されます。</p>
+    <p>OK-DEPOT / Air Labo　外商二課　—　入力後「PDFを作成して保存」を押すとA4 1枚のPDFが保存されます。入力内容はこの端末に自動で保存されます。</p>
   </div>
 
   <!-- 01 依頼先 -->
@@ -219,24 +230,30 @@ a.m{color:#000;text-decoration:none}
     <div class="cb">
       <div class="fld">
         <label for="cName">施主名</label>
-        <input type="text" id="cName" placeholder="例：〇〇様邸">
+        <input type="text" id="cName" placeholder="例：〇〇様邸" autocomplete="off" enterkeyhint="next">
+        <div class="help">名字だけ入れると「様邸」を自動で付けます。</div>
       </div>
       <div class="fld">
         <label for="cAddr">所在地</label>
-        <input type="text" id="cAddr" placeholder="例：宮城県仙台市〇〇区〇〇1-2-3">
+        <input type="text" id="cAddr" placeholder="例：宮城県仙台市〇〇区〇〇1-2-3" autocomplete="off" enterkeyhint="next">
         <div class="help">PDF上でクリックするとGoogleマップが開きます。</div>
       </div>
       <div class="duo">
         <div class="fld">
           <label for="cTel">連絡先</label>
-          <input type="text" id="cTel" placeholder="090-0000-0000">
+          <input type="text" id="cTel" placeholder="090-0000-0000" inputmode="tel" autocomplete="off" enterkeyhint="next">
           <div class="chips">
             <button class="chip" onclick="setVal('cTel','確認後連絡')">確認後連絡</button>
+            <button class="chip" onclick="setVal('cTel','施主様へ直接連絡可')">直接連絡可</button>
           </div>
         </div>
         <div class="fld">
           <label for="cDeliv">引渡日</label>
           <input type="date" id="cDeliv">
+          <div class="chips">
+            <button class="chip" onclick="setDate('cDeliv',0)">今日</button>
+            <button class="chip" onclick="document.getElementById('cDeliv').value='';save()">空欄</button>
+          </div>
         </div>
       </div>
     </div>
@@ -259,7 +276,7 @@ a.m{color:#000;text-decoration:none}
       </div>
       <div class="fld">
         <label for="amount">発注金額</label>
-        <input type="text" id="amount" placeholder="8,800円（税込）＋交通費全額">
+        <input type="text" id="amount" placeholder="8,800円（税込）＋交通費全額" enterkeyhint="next">
         <div class="chips">
           <button class="chip" onclick="setVal('amount','8,800円（税込）＋交通費全額')">8,800円＋交通費</button>
           <button class="chip" onclick="setVal('amount','5,500円（税込）＋交通費全額')">5,500円＋交通費</button>
@@ -276,7 +293,7 @@ a.m{color:#000;text-decoration:none}
       <div class="duo">
         <div class="fld">
           <label for="pDest">納品先</label>
-          <input type="text" id="pDest" value="事務所">
+          <input type="text" id="pDest" value="事務所" enterkeyhint="next">
         </div>
         <div class="fld">
           <label for="pDate">納期</label>
@@ -294,7 +311,7 @@ a.m{color:#000;text-decoration:none}
         <button class="add" onclick="addRow()">＋ 部材を追加</button>
         <div class="chips">
           <button class="chip" onclick="loadPreset()">標準セットを再読込</button>
-          <button class="chip" onclick="clearParts()">すべて削除</button>
+          <button class="chip" onclick="if(confirm('部材リストをすべて削除しますか？'))clearParts()">すべて削除</button>
         </div>
       </div>
     </div>
@@ -307,11 +324,12 @@ a.m{color:#000;text-decoration:none}
       <div class="duo">
         <div class="fld">
           <label for="sName">担当者</label>
-          <input type="text" id="sName" value="安部義亮">
+          <input type="text" id="sName" value="安部義亮" enterkeyhint="next">
         </div>
         <div class="fld">
           <label for="sTel">TEL <span class="opt">任意</span></label>
-          <input type="text" id="sTel" placeholder="049-000-0000">
+          <input type="text" id="sTel" placeholder="049-000-0000" inputmode="tel" enterkeyhint="done">
+      <div class="saved">担当者とTELはこの端末に記憶し、次回も自動で入ります。</div>
         </div>
       </div>
     </div>
@@ -325,12 +343,14 @@ a.m{color:#000;text-decoration:none}
   <button class="b2" onclick="reset()">クリア</button>
 </div></div>
 
+<div class="toast" id="toast"></div>
+
 <div class="ov" id="ov">
   <div class="ovbar">
     <span>PREVIEW — A4／1ページ</span>
     <div>
       <button class="p1" id="dlBtn" onclick="savePDF()">PDF保存</button>
-      <button class="p2" onclick="window.print()">印刷</button>
+      <button class="p2" onclick="printDoc()">印刷</button>
       <button class="p2" onclick="closeOv()">閉じる</button>
     </div>
   </div>
@@ -355,17 +375,18 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
   .replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function escN(s){return esc(s).replace(/\n/g,'<br>');}
 
-function setVal(id,v){var e=document.getElementById(id);e.value=v;e.focus();}
-function setWork(k){var e=document.getElementById('work');e.value=WORK[k];e.focus();}
+function setVal(id,v){var e=document.getElementById(id);e.value=v;e.focus();save();}
+function setWork(k){var e=document.getElementById('work');e.value=WORK[k];e.focus();save();}
 function addWork(t){
   var e=document.getElementById('work');
   if(e.value.indexOf(t)>-1){e.focus();return;}
-  e.value=(e.value.trim()?e.value.replace(/\s+$/,'')+'\n':'')+t;e.focus();
+  e.value=(e.value.trim()?e.value.replace(/\s+$/,'')+'\n':'')+t;e.focus();save();
 }
 function setDate(id,plus){
   var d=new Date();d.setDate(d.getDate()+plus);
   var p=function(x){return String(x).padStart(2,'0');};
   document.getElementById(id).value=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+  save();
 }
 
 function onDest(){
@@ -381,20 +402,21 @@ function addRow(n,q,r){
   d.className='pitem';
   d.innerHTML=
     '<div class="r1">'+
-      '<input type="text" placeholder="品名を入力" value="'+esc(n||'')+'">'+
-      '<button class="del" onclick="this.closest(\'.pitem\').remove()" title="この行を削除">×</button>'+
+      '<input type="text" placeholder="品名を入力" enterkeyhint="next" value="'+esc(n||'')+'">'+
+      '<button class="del" onclick="this.closest(\'.pitem\').remove();save()" title="この行を削除">×</button>'+
     '</div>'+
     '<div class="r2">'+
-      '<div><span class="mini">数量</span><input type="text" inputmode="numeric" placeholder="1" value="'+esc(q==null?'':q)+'"></div>'+
-      '<div><span class="mini">備考</span><input type="text" placeholder="任意" value="'+esc(r||'')+'"></div>'+
+      '<div><span class="mini">数量</span><input type="text" inputmode="numeric" enterkeyhint="next" placeholder="1" value="'+esc(q==null?'':q)+'"></div>'+
+      '<div><span class="mini">備考</span><input type="text" placeholder="任意" enterkeyhint="next" value="'+esc(r||'')+'"></div>'+
     '</div>';
   document.getElementById('pList').appendChild(d);
 }
 function loadPreset(){
   document.getElementById('pList').innerHTML='';
   DP.forEach(function(p){addRow(p[0],p[1],p[2]);});
+  save();
 }
-function clearParts(){document.getElementById('pList').innerHTML='';}
+function clearParts(){document.getElementById('pList').innerHTML='';save();}
 
 function jp(v){if(!v)return'';var d=new Date(v);if(isNaN(d))return v;
   return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';}
@@ -475,72 +497,158 @@ function fn(){
   var d=new Date(),p=function(x){return String(x).padStart(2,'0');};
   return 'メンテナンス依頼書_'+n+'_'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'.pdf';
 }
-function opts(){
-  return{margin:0,filename:fn(),image:{type:'jpeg',quality:.99},
-    html2canvas:{scale:2.5,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,x:0,y:0,windowWidth:794,width:794,height:1120},
-    pagebreak:{mode:[]},
-    jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true}};
+/* ---------- PDF作成 ----------
+   A4の原稿を画面左上に固定して置き、白いカバーで隠したまま html2canvas で撮影する。
+   置き場所と撮影範囲を同じ (0,0)-(794,1120) に揃えるので、ページのスクロール位置に左右されない。
+   撮影結果が白紙なら、PDFは作らずに印刷画面を開く。 */
+var PW=794,PH=1120;
+function isBlank(cv){
+  /* 表題と下線がある上部を原寸で調べ、濃い点が1つもなければ白紙とみなす */
+  try{
+    var h=Math.min(cv.height,Math.round(cv.height*0.35));
+    var px=cv.getContext('2d').getImageData(0,0,cv.width,h).data;
+    for(var i=0;i<px.length;i+=16){if(px[i]<120&&px[i+1]<120&&px[i+2]<120)return false;}
+    return true;
+  }catch(e){return false;}
 }
-
-/* PDF専用ノードをページ最上部に生成して撮影 → 白紙・位置ずれ対策 */
+function printDoc(){
+  build();fitPreview();
+  document.getElementById('ov').classList.add('on');
+  var t=document.title;document.title=fn().replace(/\.pdf$/,'');
+  setTimeout(function(){window.print();document.title=t;},80);
+}
 function renderPDF(btn,busyLabel){
-  if(typeof html2pdf==='undefined'){
-    alert('PDF出力機能の読み込みに失敗しました。\nインターネット接続を確認するか、「確認」→「印刷」から保存してください。');
-    return;
+  if(!window.html2canvas||!window.jspdf){
+    alert('PDF作成の部品を読み込めませんでした。\n通信状況を確認するか、印刷画面から「PDFとして保存」してください。');
+    printDoc();return;
   }
   build();
-  var wrap=document.createElement('div');
-  wrap.style.cssText='position:absolute;left:0;top:0;width:794px;background:#fff;z-index:-1;';
-  var node=document.createElement('div');
-  node.className='doc';
+  var cover=document.createElement('div');cover.className='busy';cover.textContent='PDFを作成中…';
+  var host=document.createElement('div');
+  host.style.cssText='position:fixed;left:0;top:0;width:'+PW+'px;height:'+PH+'px;background:#fff;z-index:9998;overflow:hidden;';
+  var node=document.createElement('div');node.className='doc';
   node.innerHTML=document.getElementById('doc').innerHTML;
-  wrap.appendChild(node);
-  document.body.appendChild(wrap);
+  host.appendChild(node);document.body.appendChild(host);document.body.appendChild(cover);
 
-  var sy=window.pageYOffset, ovEl=document.getElementById('ov'), ovTop=ovEl.scrollTop;
-  window.scrollTo(0,0);
+  var old=btn.textContent;btn.disabled=true;btn.textContent=busyLabel;
+  function done(){host.remove();cover.remove();btn.disabled=false;btn.textContent=old;}
 
-  var old=btn.textContent;
-  btn.disabled=true;btn.textContent=busyLabel;
-
-  function done(ok){
-    wrap.remove();
-    window.scrollTo(0,sy);ovEl.scrollTop=ovTop;
-    btn.disabled=false;btn.textContent=old;
-    if(!ok)alert('PDFの作成に失敗しました。「確認」→「印刷」からお試しください。');
-  }
-  setTimeout(function(){
-    html2pdf().set(opts()).from(node).save()
-      .then(function(){done(true);})
-      .catch(function(){done(false);});
-  },60);
+  var fonts=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();
+  fonts.then(function(){
+    return html2canvas(node,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,
+      x:0,y:0,width:PW,height:PH,scrollX:0,scrollY:0,windowWidth:PW,windowHeight:PH});
+  }).then(function(cv){
+    if(isBlank(cv))throw new Error('blank');
+    var pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
+    pdf.addImage(cv.toDataURL('image/jpeg',0.95),'JPEG',0,0,210,297);
+    // 所在地のリンク（Googleマップ）をPDFでも押せるようにする
+    var nr=node.getBoundingClientRect(),k=210/PW;
+    node.querySelectorAll('a[href]').forEach(function(a){
+      var r=a.getBoundingClientRect();
+      pdf.link((r.left-nr.left)*k,(r.top-nr.top)*k,r.width*k,r.height*k,{url:a.href});
+    });
+    pdf.save(fn());
+    done();toast('PDFを保存しました');
+  }).catch(function(){
+    done();
+    alert('PDFをうまく作れませんでした。\n印刷画面を開くので「PDFとして保存」を選んでください。');
+    printDoc();
+  });
 }
 
-function makePDF(){
-  if(!document.getElementById('dest').value){
-    alert('依頼先を選択してください。');
-    document.getElementById('dest').focus();return;
-  }
-  renderPDF(document.getElementById('goBtn'),'PDFを作成中…');
+function needDest(){
+  if(document.getElementById('dest').value)return true;
+  closeOv();alert('依頼先を選択してください。');
+  document.getElementById('dest').focus();return false;
 }
-function savePDF(){ renderPDF(document.getElementById('dlBtn'),'作成中…'); }
-function preview(){build();document.getElementById('ov').classList.add('on');
+function makePDF(){ if(needDest())renderPDF(document.getElementById('goBtn'),'PDFを作成中…'); }
+function savePDF(){ if(needDest())renderPDF(document.getElementById('dlBtn'),'作成中…'); }
+function fitPreview(){
+  var d=document.getElementById('doc');
+  d.style.zoom=Math.min(1,(window.innerWidth-24)/PW);
+}
+function preview(){build();fitPreview();document.getElementById('ov').classList.add('on');
   document.getElementById('ov').scrollTop=0;}
 function closeOv(){document.getElementById('ov').classList.remove('on');}
+
+/* ---------- 自動保存 ---------- */
+var KEY='mreq.draft.v1',SKEY='mreq.sender.v1';
+var FIELDS=['dest','cName','cAddr','cTel','cDeliv','work','amount','pDest','pDate'];
+var restoring=false;
+function save(){
+  if(restoring)return;
+  try{
+    var o={parts:[]};
+    FIELDS.forEach(function(i){o[i]=document.getElementById(i).value;});
+    document.querySelectorAll('#pList .pitem').forEach(function(it){
+      var i=it.querySelectorAll('input');o.parts.push([i[0].value,i[1].value,i[2].value]);});
+    localStorage.setItem(KEY,JSON.stringify(o));
+    localStorage.setItem(SKEY,JSON.stringify({n:document.getElementById('sName').value,
+      t:document.getElementById('sTel').value}));
+  }catch(e){}
+}
+function restore(){
+  var got=false;
+  try{
+    var sv=JSON.parse(localStorage.getItem(SKEY)||'null');
+    if(sv){document.getElementById('sName').value=sv.n||'';document.getElementById('sTel').value=sv.t||'';}
+    var o=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(o){
+      restoring=true;
+      FIELDS.forEach(function(i){if(o[i]!=null)document.getElementById(i).value=o[i];});
+      document.getElementById('pList').innerHTML='';
+      (o.parts||[]).forEach(function(p){addRow(p[0],p[1],p[2]);});
+      restoring=false;
+      onDest();
+      got=FIELDS.some(function(i){return i!=='pDest'&&o[i];});
+      return {draft:got,parts:true};
+    }
+  }catch(e){restoring=false;}
+  return {draft:false,parts:false};
+}
+var tt;
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('on');
+  clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('on');},2600);}
+
+/* 施主名：名字だけなら「様邸」を付ける */
+function fixName(){
+  var e=document.getElementById('cName'),v=e.value.trim();
+  if(v&&!/(様邸|様|邸|殿|御中)$/.test(v)){e.value=v+'様邸';save();}
+}
+
+/* Enterで次の入力欄へ */
+function nextField(cur){
+  var all=Array.prototype.filter.call(document.querySelectorAll('.shell input, .shell select, .shell textarea'),
+    function(x){return x.offsetParent!==null||x===cur;});
+  var i=all.indexOf(cur);
+  if(i>-1&&all[i+1])all[i+1].focus();else cur.blur();
+}
 
 function reset(){
   if(!confirm('入力内容をクリアしますか？'))return;
   document.getElementById('dest').value='';onDest();
-  ['cName','cAddr','cTel','cDeliv','work','amount','pDate','sTel'].forEach(function(i){
+  ['cName','cAddr','cTel','cDeliv','work','amount','pDate'].forEach(function(i){
     document.getElementById(i).value='';});
   document.getElementById('pDest').value='事務所';
-  document.getElementById('sName').value='安部義亮';
   loadPreset();
+  save();
   window.scrollTo(0,0);
   document.getElementById('dest').focus();
 }
 
-loadPreset();
+var st=restore();
+if(!st.parts)loadPreset();
+if(st.draft)toast('前回の入力内容を復元しました');
+document.querySelector('.shell').addEventListener('input',save);
+document.querySelector('.shell').addEventListener('change',save);
+document.getElementById('cName').addEventListener('blur',fixName);
+document.querySelector('.shell').addEventListener('keydown',function(e){
+  var t=e.target;
+  if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&t.tagName==='INPUT'&&t.type==='text'){
+    e.preventDefault();if(t.id==='cName')fixName();nextField(t);
+  }
+});
+window.addEventListener('resize',function(){if(document.getElementById('ov').classList.contains('on'))fitPreview();});
 document.getElementById('ov').addEventListener('click',function(e){if(e.target===this)closeOv();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeOv();});
 </script>
